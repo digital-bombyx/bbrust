@@ -15,13 +15,13 @@ Clean up disk space on Windows — fast, careful, in a single small `.exe`.
 A fast, lightweight **Windows** disk cleaner — a Rust rewrite of [BleachBit](https://www.bleachbit.org).
 
 bbrust frees disk space by clearing caches, temporary files, logs and other junk from the apps
-you use. It ships as a **single ~2.7 MB executable** with no installer and no external
+you use. It ships as a **single ~2.5 MB executable** with no installer and no external
 dependencies.
 
 > **Why a rewrite?** The original BleachBit (Python + GTK) runs its cleaning on the UI thread, so
 > the window freezes during long operations. bbrust runs all cleaning on a background thread and
 > streams progress to the UI — **the interface never freezes**. It's also a fraction of the size:
-> a single 2.7 MB `.exe` versus ~45 MB of DLLs and a bundled Python/GTK runtime.
+> a single 2.5 MB `.exe` versus ~45 MB of DLLs and a bundled Python/GTK runtime.
 
 ## Screenshots
 
@@ -127,7 +127,7 @@ bbrust is a focused, Windows-only rewrite in Rust. The advantages over the origi
 
 - **The UI never freezes.** Cleaning runs on a background thread and streams progress to the UI over
   a channel. BleachBit runs cleaning on the GTK main thread, so it hangs while working.
-- **A single small `.exe`** (~2.7 MB) with no Python runtime, no GTK, and no DLLs to install or ship.
+- **A single small `.exe`** (~2.5 MB) with no Python runtime, no GTK, and no DLLs to install or ship.
 - **Fast startup** — no interpreter or large framework to load.
 - **Curated, relevant cleaner list** — only mainstream, still-maintained Windows apps; the ~40
   Linux/Unix entries that never applied on Windows are gone.
@@ -188,13 +188,13 @@ Licensed under the **GNU GPL v3 or later** (GPL-3.0-or-later), the same as Bleac
 Быстрый и лёгкий очиститель диска для **Windows** — переписанный на Rust [BleachBit](https://www.bleachbit.org).
 
 bbrust освобождает место на диске, удаляя кэши, временные файлы, логи и прочий мусор используемых
-вами приложений. Поставляется **одним файлом `.exe` (~2.7 МБ)** — без установщика и без внешних
+вами приложений. Поставляется **одним файлом `.exe` (~2.5 МБ)** — без установщика и без внешних
 зависимостей.
 
 > **Зачем переписывать?** Оригинальный BleachBit (Python + GTK) выполняет очистку в потоке
 > интерфейса, поэтому окно зависает во время долгих операций. bbrust выполняет всю очистку в фоновом
 > потоке и передаёт прогресс в интерфейс — **окно никогда не зависает**. И он во много раз меньше:
-> один `.exe` на 2.7 МБ против ~45 МБ DLL и встроенной среды Python/GTK.
+> один `.exe` на 2.5 МБ против ~45 МБ DLL и встроенной среды Python/GTK.
 
 ### Снимки экрана
 
@@ -299,7 +299,7 @@ bbrust — сфокусированный переписанный под Window
 
 - **Интерфейс никогда не зависает.** Очистка идёт в фоновом потоке и передаёт прогресс через канал.
   BleachBit выполняет очистку в главном потоке GTK и подвисает во время работы.
-- **Один маленький `.exe`** (~2.7 МБ) без среды Python, без GTK и без DLL.
+- **Один маленький `.exe`** (~2.5 МБ) без среды Python, без GTK и без DLL.
 - **Быстрый запуск** — нет интерпретатора и тяжёлого фреймворка.
 - **Выверенный список чистильщиков** — только актуальные Windows-приложения; ~40 Linux/Unix-записей,
   не применимых на Windows, удалены.
