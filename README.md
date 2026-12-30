@@ -1,8 +1,12 @@
 <div align="center">
 
-# <img src="assets/icon.png" alt="" height="45" align="top"> bbrust
+<img src="assets/icon.png" width="160" alt="bbrust">
 
-**🇬🇧 [English](#english) · 🇷🇺 [Русский](#русский)**
+# bbrust
+
+Clean up disk space on Windows — fast, careful, in a single small `.exe`.
+
+**English** · [Русский](#русский)
 
 </div>
 
