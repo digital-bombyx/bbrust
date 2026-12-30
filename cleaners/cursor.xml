@@ -8,6 +8,7 @@ Cursor (Electron-based code editor). The Chromium HTTP cache under
 <cleaner id="cursor" os="windows">
   <label>Cursor</label>
   <description>Editor</description>
+  <running type="exe" os="windows">Cursor.exe</running>
   <option id="cache">
     <label>Cache</label>
     <description>Delete the cache</description>

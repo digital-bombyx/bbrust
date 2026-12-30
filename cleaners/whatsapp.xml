@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+SPDX-License-Identifier: GPL-3.0-or-later
+-->
+<cleaner id="whatsapp" os="windows">
+  <label>WhatsApp</label>
+  <description>Instant messenger</description>
+  <running type="exe" os="windows">WhatsApp.exe</running>
+  <running type="exe" os="windows">WhatsApp.Root.exe</running>
+  <var name="base">
+    <value>%LOCALAPPDATA%\Packages\5319275A.WhatsAppDesktop_cv1g1gvanyjgm\LocalCache\EBWebView\Default</value>
+  </var>
+  <option id="cache">
+    <label>Cache</label>
+    <description>Delete the cache</description>
+    <action command="delete" search="walk.all" path="$$base$$\Cache"/>
+    <action command="delete" search="walk.all" path="$$base$$\Code Cache"/>
+    <action command="delete" search="walk.all" path="$$base$$\GPUCache"/>
+    <action command="delete" search="walk.all" path="$$base$$\DawnCache"/>
+    <action command="delete" search="walk.all" path="$$base$$\DawnGraphiteCache"/>
+    <action command="delete" search="walk.all" path="$$base$$\DawnWebGPUCache"/>
+    <action command="delete" search="walk.all" path="$$base$$\GrShaderCache"/>
+    <action command="delete" search="walk.all" path="$$base$$\GraphiteDawnCache"/>
+  </option>
+</cleaner>

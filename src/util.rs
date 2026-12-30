@@ -5,6 +5,9 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::actions::system::disk_len;
+use crate::guard::Excludes;
+
 /// Format a byte count like BleachBit's `bytes_to_human` (SI units, base 1000).
 ///
 /// Examples: `0B`, `512B`, `1.5kB`, `3.2MB`, `1.10GB`.
@@ -80,8 +83,7 @@ fn expand_env_vars(input: &str) -> Option<String> {
                     // "%%" -> literal "%"
                     out.push('%');
                 } else {
-                    let val = std::env::var(name).ok()?;
-                    out.push_str(&val);
+                    out.push_str(&variable(name)?);
                 }
                 rest = &after[end + 1..];
             }
@@ -95,6 +97,28 @@ fn expand_env_vars(input: &str) -> Option<String> {
     }
     out.push_str(rest);
     Some(out)
+}
+
+/// Value of `%name%`: an environment variable, `CommonAppData` / `Documents` (BleachBit
+/// defines these itself), or `REG:<key>|<value>` for a path kept in the registry.
+fn variable(name: &str) -> Option<String> {
+    use crate::actions::winreg::read_string;
+    if let Some((key, value)) = name.strip_prefix("REG:").and_then(|r| r.split_once('|')) {
+        return read_string(key, value);
+    }
+    if let Ok(value) = std::env::var(name) {
+        // %TEMP% may come as "C:\Users\JOHNSM~1\...", which no exclusion would match.
+        let long = value.contains('~').then(|| crate::actions::system::long_path(&value));
+        return Some(long.flatten().unwrap_or(value));
+    }
+    match name.to_ascii_lowercase().as_str() {
+        "commonappdata" => std::env::var("ProgramData").ok(),
+        "documents" => read_string(
+            "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Shell Folders",
+            "Personal",
+        ),
+        _ => None,
+    }
 }
 
 /// Expand `%VAR%` in an arbitrary string such as a `process` command line.
@@ -133,26 +157,34 @@ pub fn has_glob(s: &str) -> bool {
     s.bytes().any(|b| matches!(b, b'*' | b'?' | b'[' | b']'))
 }
 
-/// Best-effort size of a path in bytes; 0 if it cannot be read.
-///
-/// For a regular file or symlink this is its own length. For a directory it is
-/// the recursive sum of the files within (symlinks are not followed), so callers
-/// that delete a whole folder at once can report what the tree was worth without
-/// stat-ing every file separately upstream.
-pub fn path_size(path: &Path) -> u64 {
+/// Best-effort size on disk of a file or of everything in a folder, without the
+/// excluded entries; 0 if it cannot be read. Links are not followed.
+pub fn path_size(path: &Path, excludes: &Excludes) -> u64 {
     let meta = match std::fs::symlink_metadata(path) {
         Ok(m) => m,
         Err(_) => return 0,
     };
     if !meta.is_dir() {
-        return meta.len();
+        return disk_len(path, &meta);
     }
-    walkdir::WalkDir::new(path)
-        .follow_links(false)
-        .into_iter()
-        .flatten()
-        .filter(|e| e.file_type().is_file())
-        .filter_map(|e| e.metadata().ok())
-        .map(|m| m.len())
-        .sum()
+    // The listing of a folder already holds the metadata of its files.
+    let mut total = 0;
+    let mut folders = vec![path.to_path_buf()];
+    while let Some(folder) = folders.pop() {
+        let Ok(entries) = std::fs::read_dir(&folder) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if excludes.covers(&path) {
+                continue;
+            }
+            match entry.metadata() {
+                Ok(m) if m.is_dir() => folders.push(path),
+                Ok(m) if m.is_file() => total += disk_len(&path, &m),
+                _ => {}
+            }
+        }
+    }
+    total
 }

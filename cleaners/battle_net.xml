@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+SPDX-License-Identifier: GPL-3.0-or-later
+-->
+<cleaner id="battle_net" os="windows">
+  <label>Battle.net</label>
+  <description>Game platform</description>
+  <running type="exe" os="windows">Battle.net.exe</running>
+  <option id="cache">
+    <label>Cache</label>
+    <description>Delete the cache</description>
+    <action command="delete" search="walk.all" path="%LOCALAPPDATA%\Battle.net\Cache"/>
+    <action command="delete" search="walk.all" path="%LOCALAPPDATA%\Battle.net\BrowserCaches"/>
+    <action command="delete" search="walk.all" path="%LOCALAPPDATA%\Blizzard Entertainment\Battle.net\Cache"/>
+  </option>
+</cleaner>

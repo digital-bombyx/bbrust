@@ -8,6 +8,7 @@ Obsidian (Electron notes app). Only the Chromium HTTP cache under
 <cleaner id="obsidian" os="windows">
   <label>Obsidian</label>
   <description>Notes</description>
+  <running type="exe" os="windows">Obsidian.exe</running>
   <option id="cache">
     <label>Cache</label>
     <description>Delete the cache</description>

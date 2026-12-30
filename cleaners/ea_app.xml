@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+SPDX-License-Identifier: GPL-3.0-or-later
+-->
+<cleaner id="ea_app" os="windows">
+  <label>EA app</label>
+  <description>Game platform</description>
+  <running type="exe" os="windows">EADesktop.exe</running>
+  <!-- The folder under CEF is named after the version. -->
+  <var name="base">
+    <value search="glob">%LOCALAPPDATA%\Electronic Arts\EA Desktop\CEF\*\EADesktop\BrowserCache</value>
+  </var>
+  <option id="cache">
+    <label>Cache</label>
+    <description>Delete the cache</description>
+    <action command="delete" search="walk.all" path="%LOCALAPPDATA%\EADesktop\cache\qmlcache"/>
+    <action command="delete" search="walk.all" path="$$base$$\Cache"/>
+    <action command="delete" search="walk.all" path="$$base$$\Code Cache"/>
+    <action command="delete" search="walk.all" path="$$base$$\GPUCache"/>
+    <action command="delete" search="walk.all" path="$$base$$\DawnCache"/>
+    <action command="delete" search="walk.all" path="$$base$$\DawnGraphiteCache"/>
+    <action command="delete" search="walk.all" path="$$base$$\DawnWebGPUCache"/>
+    <action command="delete" search="walk.all" path="$$base$$\GrShaderCache"/>
+    <action command="delete" search="walk.all" path="$$base$$\GraphiteDawnCache"/>
+  </option>
+</cleaner>

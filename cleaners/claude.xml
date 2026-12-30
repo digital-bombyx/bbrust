@@ -9,6 +9,7 @@ later.  See the COPYING file in the top-level directory.
 <cleaner id="claude">
   <label>Claude</label>
   <description translators="Label for Claude coding assistant">AI assistant</description>
+  <running type="exe" os="windows">claude.exe</running>
   <option id="backup">
     <label>Backup files</label>
     <description>Delete the backup files</description>
@@ -29,7 +30,8 @@ later.  See the COPYING file in the top-level directory.
     <label>Session</label>
     <description translators="Description for deleting Claude Code sessions">Delete the conversation history</description>
     <warning>You would lose resume, continue, and rewind for past sessions</warning>
-    <action command="delete" search="walk.files" path="~/.claude/projects/"/>
+    <!-- The "memory" folders are notes the user wants to keep, not history. -->
+    <action command="delete" search="walk.files" path="~/.claude/projects/" nwholeregex="[\\/]memory[\\/]"/>
   </option>
   <option id="tmp">
     <label>Temporary files</label>

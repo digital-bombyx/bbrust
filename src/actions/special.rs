@@ -187,7 +187,7 @@ pub fn run_process(cmd: &str, wait: bool) -> Result<(), String> {
     let Some((program, rest)) = args.split_first() else {
         return Err("empty command".to_string());
     };
-    let mut command = std::process::Command::new(program);
+    let mut command = super::system::hidden(program);
     command.args(rest);
 
     if wait {

@@ -35,14 +35,22 @@
   <option id="tmp">
     <label>Temporary files</label>
     <description>Delete the temporary files</description>
-    <action command="delete" search="walk.files" path="%TEMP%"/>
-    <action command="delete" search="walk.files" path="%WINDIR%\Temp"/>
+    <!-- Younger files may belong to an installation in progress. -->
+    <action command="delete" search="walk.all" path="%TEMP%" older_than_hours="24"/>
+    <action command="delete" search="walk.all" path="%WINDIR%\Temp" older_than_hours="24"/>
   </option>
-  <option id="amd_shader_cache">
-    <label>AMD shader cache</label>
+  <option id="shader_cache" risk="safe">
+    <label>Graphics cache</label>
     <description>Delete the cache</description>
+    <action command="delete" search="walk.all" path="%LOCALAPPDATA%\D3DSCache"/>
     <action command="delete" search="walk.all" path="%LOCALAPPDATA%\AMD\*Cache"/>
     <action command="delete" search="walk.all" path="%USERPROFILE%\AppData\LocalLow\AMD\*Cache"/>
+    <action command="delete" search="walk.all" path="%LOCALAPPDATA%\NVIDIA\DXCache"/>
+    <action command="delete" search="walk.all" path="%LOCALAPPDATA%\NVIDIA\GLCache"/>
+    <action command="delete" search="walk.all" path="%LOCALAPPDATA%\NVIDIA Corporation\NV_Cache"/>
+    <action command="delete" search="walk.all" path="%USERPROFILE%\AppData\LocalLow\NVIDIA\PerDriverVersion\DXCache"/>
+    <action command="delete" search="walk.all" path="%LOCALAPPDATA%\Intel\ShaderCache"/>
+    <action command="delete" search="walk.all" path="%USERPROFILE%\AppData\LocalLow\Intel\ShaderCache"/>
   </option>
   <option id="cryptnet_cache">
     <label>Certificate URL cache</label>
@@ -82,5 +90,50 @@
     <action command="delete" search="glob" path="%WINDIR%\System32\LogFiles\Firewall\pfirewall.log*"/>
     <action command="delete" search="glob" path="%WINDIR%\System32\wbem\Logs\*.log"/>
     <action command="delete" search="glob" path="%WINDIR%\System32\wbem\Logs\*.lo_"/>
+  </option>
+  <option id="icon_cache" risk="safe">
+    <label>Icon cache</label>
+    <description>Delete the cache</description>
+    <action command="delete" search="glob" path="%LOCALAPPDATA%\Microsoft\Windows\Explorer\iconcache_*.db"/>
+  </option>
+  <option id="web_cache" risk="safe">
+    <label>Windows web cache</label>
+    <description>Delete the cache</description>
+    <action command="delete" search="walk.all" path="%LOCALAPPDATA%\Microsoft\Windows\INetCache"/>
+  </option>
+  <option id="crash_dumps" risk="safe">
+    <label>Crash dumps</label>
+    <description>Delete the files</description>
+    <action command="delete" search="walk.all" path="%LOCALAPPDATA%\CrashDumps"/>
+  </option>
+  <option id="kernel_dumps" risk="safe" admin="true">
+    <label>Blue screen dumps</label>
+    <description>Delete the files</description>
+    <action command="delete" search="walk.all" path="%WINDIR%\Minidump"/>
+    <action command="delete" search="file" path="%WINDIR%\MEMORY.DMP"/>
+  </option>
+  <option id="cbs_logs" risk="safe" admin="true">
+    <label>Update logs</label>
+    <description>Delete the logs</description>
+    <action command="delete" search="glob" path="%WINDIR%\Logs\CBS\CbsPersist_*" older_than_hours="168"/>
+  </option>
+  <option id="windows_update" risk="refetch" admin="true">
+    <label>Downloaded updates</label>
+    <description>Delete the files</description>
+    <!-- Files of an update being installed are in use and stay. -->
+    <action command="delete" search="walk.all" path="%WINDIR%\SoftwareDistribution\Download"/>
+  </option>
+  <option id="delivery_optimization" risk="safe" admin="true">
+    <label>Update sharing cache</label>
+    <description>Delete the cache</description>
+    <!-- The service keeps an index of these files, so it is asked to clean up itself. -->
+    <action command="process" cmd="%WINDIR%\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -NonInteractive -Command Delete-DeliveryOptimizationCache -Force" measure="%WINDIR%\ServiceProfiles\NetworkService\AppData\Local\Microsoft\Windows\DeliveryOptimization\Cache"/>
+  </option>
+  <option id="driver_installers" risk="refetch" admin="true">
+    <label>Driver installers</label>
+    <description>Delete the files</description>
+    <action command="delete" search="walk.all" path="C:\NVIDIA"/>
+    <action command="delete" search="walk.all" path="C:\AMD"/>
+    <action command="delete" search="walk.all" path="%PROGRAMDATA%\NVIDIA Corporation\Downloader"/>
   </option>
 </cleaner>

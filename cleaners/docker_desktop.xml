@@ -9,6 +9,7 @@ left intact.
 <cleaner id="docker_desktop" os="windows">
   <label>Docker Desktop</label>
   <description>Containers</description>
+  <running type="exe" os="windows">Docker Desktop.exe</running>
   <option id="cache">
     <label>Cache</label>
     <description>Delete the cache</description>

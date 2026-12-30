@@ -14,8 +14,12 @@ mod category;
 mod cleaner;
 mod cli;
 mod config;
+mod guard;
 mod gui;
+mod history;
 mod i18n;
+mod risk;
+mod schedule;
 mod translations_ru;
 mod util;
 mod worker;
@@ -67,6 +71,10 @@ fn main() {
         CliCommand::Clean(selections) => {
             let backends = cli::load_backends(&args.cleaners_dir);
             std::process::exit(cli::run_clean(&backends, &selections, true));
+        }
+        CliCommand::Scheduled => {
+            let backends = cli::load_backends(&args.cleaners_dir);
+            std::process::exit(cli::run_scheduled(&backends));
         }
         CliCommand::Gui => {
             if let Err(e) = gui::run(args.cleaners_dir) {

@@ -336,6 +336,7 @@ dependencies = [
  "eframe",
  "env_logger",
  "glob",
+ "image",
  "log",
  "quick-xml 0.36.2",
  "regex",

@@ -8,6 +8,7 @@ Wispr Flow (Electron dictation app). Only the Chromium HTTP cache under
 <cleaner id="wispr_flow" os="windows">
   <label>Wispr Flow</label>
   <description>Dictation</description>
+  <running type="exe" os="windows">Wispr Flow.exe</running>
   <option id="cache">
     <label>Cache</label>
     <description>Delete the cache</description>

@@ -6,9 +6,7 @@
 
 pub mod file;
 pub mod special;
-#[cfg(windows)]
 pub mod system;
-#[cfg(windows)]
 pub mod winreg;
 
 use std::path::PathBuf;
@@ -36,18 +34,33 @@ pub enum Action {
     Winreg { keyname: String, valuename: String },
     /// `win.shell.change.notify` — tell Explorer to refresh.
     ShellNotify,
-    /// `process` — run an external command.
-    Process { cmd: String, wait: bool },
+    /// `process` — run an external command. `measure` is the folder it cleans, so the
+    /// recovered space can be shown.
+    Process { cmd: String, wait: bool, measure: Option<PathBuf> },
     /// `clipboard.clear` — empty the desktop clipboard (Windows API).
     Clipboard,
     /// `recycle.bin.empty` — empty the recycle bin (Windows API).
     RecycleBin,
     /// A command not yet implemented (e.g. `chrome.history`, `cookie`). Parsed and
     /// remembered so the rest of the cleaner still loads, but produces no commands.
-    Unsupported { command: String },
+    Unsupported,
 }
 
 impl Action {
+    /// Whether this action could find anything: tells if the program is on this computer.
+    pub fn is_present(&self) -> bool {
+        match self {
+            Action::File(FileAction { searcher: s, .. })
+            | Action::Vacuum(s)
+            | Action::Office(s)
+            | Action::Json { searcher: s, .. }
+            | Action::Ini { searcher: s, .. } => s.is_present(),
+            Action::Winreg { keyname, .. } => winreg::key_exists(keyname),
+            Action::Process { .. } | Action::Clipboard | Action::RecycleBin => true,
+            Action::ShellNotify | Action::Unsupported => false,
+        }
+    }
+
     /// Expand this action into concrete commands to preview or run.
     pub fn commands(&self) -> Vec<Command> {
         match self {
@@ -88,13 +101,14 @@ impl Action {
                 valuename: valuename.clone(),
             }],
             Action::ShellNotify => vec![Command::ShellNotify],
-            Action::Process { cmd, wait } => vec![Command::Process {
+            Action::Process { cmd, wait, measure } => vec![Command::Process {
                 cmd: cmd.clone(),
                 wait: *wait,
+                measure: measure.clone(),
             }],
             Action::Clipboard => vec![Command::Clipboard],
             Action::RecycleBin => vec![Command::RecycleBin],
-            Action::Unsupported { .. } => Vec::new(),
+            Action::Unsupported => Vec::new(),
         }
     }
 }
@@ -103,7 +117,11 @@ impl Action {
 #[derive(Debug, Clone)]
 pub enum Command {
     /// Delete a file, directory, or symlink. `shred` overwrites first.
-    Delete { path: PathBuf, shred: bool },
+    /// `meta` is what the search already learned about it.
+    Delete { path: PathBuf, shred: bool, meta: Option<std::fs::Metadata> },
+    /// Remove a folder if nothing is left in it. Follows the filtered deletes of its
+    /// contents, so whatever the filter spared stays.
+    RemoveEmptyDir { path: PathBuf },
     /// Truncate a file to zero length without removing it.
     Truncate { path: PathBuf },
     /// `VACUUM` a SQLite database; recovered bytes = size before − size after.
@@ -123,7 +141,7 @@ pub enum Command {
     /// Notify the Windows shell of changes.
     ShellNotify,
     /// Run an external command line.
-    Process { cmd: String, wait: bool },
+    Process { cmd: String, wait: bool, measure: Option<PathBuf> },
     /// Empty the desktop clipboard.
     Clipboard,
     /// Empty the recycle bin on all drives.

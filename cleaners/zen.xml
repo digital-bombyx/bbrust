@@ -23,6 +23,7 @@
 <cleaner id="zen">
   <label>Zen</label>
   <description>Web browser</description>
+  <running type="exe" os="windows">zen.exe</running>
   <running type="exe" os="unix" same_user="true">zen-browser</running>
   <running type="exe" os="windows" same_user="true">zen-browser.exe</running>
   <running type="pathname">~/.zen/*.default/lock</running>

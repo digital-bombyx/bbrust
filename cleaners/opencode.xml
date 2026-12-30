@@ -9,6 +9,7 @@ opencode desktop (Electron). Chromium cache lives under
 <cleaner id="opencode" os="windows">
   <label>opencode</label>
   <description>Editor</description>
+  <running type="exe" os="windows">OpenCode.exe</running>
   <option id="cache">
     <label>Cache</label>
     <description>Delete the cache</description>

@@ -7,8 +7,9 @@
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::ERROR_SUCCESS;
 use windows::Win32::System::Registry::{
-    RegCloseKey, RegDeleteTreeW, RegDeleteValueW, RegOpenKeyExW, RegQueryValueExW, HKEY,
-    HKEY_CLASSES_ROOT, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, HKEY_USERS, KEY_READ, KEY_SET_VALUE,
+    RegCloseKey, RegDeleteTreeW, RegDeleteValueW, RegGetValueW, RegOpenKeyExW, RegQueryValueExW,
+    HKEY, HKEY_CLASSES_ROOT, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, HKEY_USERS, KEY_READ,
+    KEY_SET_VALUE, RRF_RT_REG_SZ,
 };
 use windows::Win32::UI::Shell::{SHChangeNotify, SHCNE_ASSOCCHANGED, SHCNF_IDLIST};
 
@@ -65,6 +66,30 @@ pub fn value_exists(keyname: &str, valuename: &str) -> bool {
         let _ = RegCloseKey(hkey);
         rc == ERROR_SUCCESS
     }
+}
+
+/// Read a string value; `%VAR%` references in it are expanded by Windows.
+pub fn read_string(keyname: &str, valuename: &str) -> Option<String> {
+    let (hive, sub) = split_key(keyname).ok()?;
+    let (sub, name) = (to_wide(sub), to_wide(valuename));
+    let mut buf = [0u16; 1024];
+    let mut bytes = std::mem::size_of_val(&buf) as u32;
+    let rc = unsafe {
+        RegGetValueW(
+            hive,
+            PCWSTR(sub.as_ptr()),
+            PCWSTR(name.as_ptr()),
+            RRF_RT_REG_SZ,
+            None,
+            Some(buf.as_mut_ptr().cast()),
+            Some(&mut bytes),
+        )
+    };
+    if rc != ERROR_SUCCESS {
+        return None;
+    }
+    let len = buf.iter().position(|c| *c == 0)?;
+    Some(String::from_utf16_lossy(&buf[..len])).filter(|s| !s.is_empty())
 }
 
 /// Delete a registry key and everything under it. Returns whether it existed.

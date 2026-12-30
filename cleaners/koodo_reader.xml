@@ -9,6 +9,7 @@ intact.
 <cleaner id="koodo_reader" os="windows">
   <label>Koodo Reader</label>
   <description>E-book reader</description>
+  <running type="exe" os="windows">Koodo Reader.exe</running>
   <option id="cache">
     <label>Cache</label>
     <description>Delete the cache</description>

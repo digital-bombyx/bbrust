@@ -27,6 +27,8 @@ config are left intact, so the next build just re-fetches what it needs.
     <description>Delete the cache</description>
     <action command="delete" search="walk.all" path="%USERPROFILE%\.cargo\registry\cache"/>
     <action command="delete" search="walk.all" path="%USERPROFILE%\.cargo\registry\src"/>
+    <action command="delete" search="walk.all" path="%USERPROFILE%\.cargo\git"/>
+    <action command="delete" search="walk.all" path="%USERPROFILE%\.rustup\downloads"/>
   </option>
   <option id="scoop">
     <label>Scoop</label>
@@ -37,5 +39,73 @@ config are left intact, so the next build just re-fetches what it needs.
     <label>ripgrep</label>
     <description>Delete the cache</description>
     <action command="delete" search="walk.all" path="%USERPROFILE%\.cache\vscode-ripgrep"/>
+  </option>
+  <option id="nuget" risk="refetch">
+    <label>NuGet</label>
+    <description>Delete the cache</description>
+    <action command="delete" search="walk.all" path="%USERPROFILE%\.nuget\packages"/>
+    <action command="delete" search="walk.all" path="%LOCALAPPDATA%\NuGet\v3-cache"/>
+  </option>
+  <option id="uv" risk="refetch">
+    <label>uv</label>
+    <description>Delete the cache</description>
+    <action command="delete" search="walk.all" path="%LOCALAPPDATA%\uv\cache"/>
+  </option>
+  <option id="bun" risk="refetch">
+    <label>Bun</label>
+    <description>Delete the cache</description>
+    <action command="delete" search="walk.all" path="%USERPROFILE%\.bun\install\cache"/>
+  </option>
+  <option id="gradle" risk="refetch">
+    <label>Gradle</label>
+    <description>Delete the cache</description>
+    <action command="delete" search="walk.all" path="%USERPROFILE%\.gradle\caches"/>
+  </option>
+  <option id="yarn" risk="refetch">
+    <label>Yarn</label>
+    <description>Delete the cache</description>
+    <action command="delete" search="walk.all" path="%LOCALAPPDATA%\Yarn\Cache"/>
+  </option>
+  <option id="go" risk="refetch">
+    <label>Go</label>
+    <description>Delete the cache</description>
+    <action command="delete" search="walk.all" path="%LOCALAPPDATA%\go-build"/>
+    <action command="delete" search="walk.all" path="%USERPROFILE%\go\pkg\mod"/>
+  </option>
+  <option id="poetry" risk="refetch">
+    <label>Poetry</label>
+    <description>Delete the cache</description>
+    <action command="delete" search="walk.all" path="%LOCALAPPDATA%\pypoetry\Cache\cache"/>
+    <action command="delete" search="walk.all" path="%LOCALAPPDATA%\pypoetry\Cache\artifacts"/>
+  </option>
+  <option id="cypress" risk="refetch">
+    <label>Cypress</label>
+    <description>Delete the cache</description>
+    <action command="delete" search="walk.all" path="%LOCALAPPDATA%\Cypress\Cache"/>
+  </option>
+  <option id="puppeteer" risk="refetch">
+    <label>Puppeteer</label>
+    <description>Delete the cache</description>
+    <action command="delete" search="walk.all" path="%USERPROFILE%\.cache\puppeteer"/>
+  </option>
+  <option id="node_gyp" risk="refetch">
+    <label>node-gyp</label>
+    <description>Delete the cache</description>
+    <action command="delete" search="walk.all" path="%USERPROFILE%\.node-gyp"/>
+  </option>
+  <option id="sccache" risk="refetch">
+    <label>sccache</label>
+    <description>Delete the cache</description>
+    <action command="delete" search="walk.all" path="%LOCALAPPDATA%\Mozilla\sccache\cache"/>
+  </option>
+  <option id="maven" risk="personal">
+    <label>Maven</label>
+    <description>Delete the cache</description>
+    <action command="delete" search="walk.all" path="%USERPROFILE%\.m2\repository"/>
+  </option>
+  <option id="huggingface" risk="personal">
+    <label>Hugging Face</label>
+    <description>Delete the AI models</description>
+    <action command="delete" search="walk.all" path="%USERPROFILE%\.cache\huggingface"/>
   </option>
 </cleaner>

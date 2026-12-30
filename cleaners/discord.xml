@@ -58,9 +58,19 @@
     <action command="delete" search="walk.all" path="$$base$$/Cache"/>
     <action command="delete" search="walk.all" path="$$base$$/Code Cache"/>
     <action command="delete" search="walk.all" path="$$base$$/GPUCache"/>
+    <action command="delete" search="walk.all" path="$$base$$/DawnCache"/>
+    <action command="delete" search="walk.all" path="$$base$$/DawnGraphiteCache"/>
+    <action command="delete" search="walk.all" path="$$base$$/DawnWebGPUCache"/>
+    <action command="delete" search="walk.all" path="$$base$$/GrShaderCache"/>
+    <action command="delete" search="walk.all" path="$$base$$/GraphiteDawnCache"/>
     <action command="delete" search="file" path="$$base$$/Network Persistent State"/>
     <action command="delete" search="walk.all" path="~/.var/app/com.discordapp.Discord/cache"/>
     <action command="delete" search="walk.all" path="~/.var/app/com.discordapp.DiscordCanary/cache"/>
+  </option>
+  <option id="logs">
+    <label>Logs</label>
+    <description>Delete the logs</description>
+    <action command="delete" search="walk.all" path="$$base$$/logs"/>
   </option>
   <option id="cookies">
     <label>Cookies</label>

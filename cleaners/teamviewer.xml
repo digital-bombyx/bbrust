@@ -33,6 +33,7 @@
 <cleaner id="teamviewer" os="windows">
   <label>TeamViewer</label>
   <description>Remote control software</description>
+  <running type="exe" os="windows">TeamViewer.exe</running>
   <var name="Profile">
     <value os="windows">%AppData%\TeamViewer</value>
     <!--

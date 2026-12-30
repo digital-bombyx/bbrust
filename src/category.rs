@@ -30,6 +30,20 @@ impl Category {
         Category::Other,
     ];
 
+    /// Glyph shown in the sidebar (present in egui's bundled emoji fonts).
+    pub fn icon(self) -> &'static str {
+        match self {
+            Category::Browsers => "🌐",
+            Category::Communication => "💬",
+            Category::Office => "📄",
+            Category::Files => "🗄",
+            Category::Media => "🎨",
+            Category::Development => "💻",
+            Category::System => "⚙",
+            Category::Other => "📦",
+        }
+    }
+
     pub fn label(self, lang: Lang) -> &'static str {
         match (lang, self) {
             (Lang::En, Category::Browsers) => "Browsers",
@@ -59,18 +73,20 @@ pub fn for_id(id: &str) -> Category {
         "brave" | "chromium" | "firefox" | "google_chrome" | "microsoft_edge" | "opera"
         | "vivaldi" | "librewolf" | "zen" => Browsers,
 
-        "discord" | "slack" | "zoom" | "teamviewer" | "thunderbird" | "telegram" => Communication,
+        "discord" | "slack" | "zoom" | "teamviewer" | "thunderbird" | "telegram"
+        | "whatsapp" | "signal" | "microsoft_teams" => Communication,
 
         "microsoft_office" | "libreoffice" | "adobe_reader" | "onlyoffice" => Office,
 
-        "filezilla" | "smartftp" | "winrar" | "winzip" => Files,
+        "filezilla" | "smartftp" | "winrar" | "winzip" | "dropbox" => Files,
 
-        "vlc" | "gimp" => Media,
+        "vlc" | "gimp" | "spotify" | "adobe_media" => Media,
 
         "java" | "vim" | "vscode" | "claude" | "cursor" | "opencode" | "github_desktop"
-        | "docker_desktop" | "termius" | "developer_tools" => Development,
+        | "docker_desktop" | "termius" | "developer_tools" | "postman" => Development,
 
-        "obsidian" | "koodo_reader" | "wispr_flow" | "steam" => Other,
+        "obsidian" | "koodo_reader" | "wispr_flow" | "steam" | "notion" | "epic_games" | "battle_net"
+        | "ea_app" => Other,
 
         "windows_explorer" | "windows_defender" | "windows_media_player" | "paint" | "system" => {
             System

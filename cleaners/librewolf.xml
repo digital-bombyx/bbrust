@@ -14,9 +14,9 @@ official repository has pathnames like this with "~/.config/librewolf/librewolf"
 <cleaner id="librewolf">
   <label>LibreWolf</label>
   <description>Web browser</description>
+  <running type="exe" os="windows">librewolf.exe</running>
   <running type="exe" os="unix">librewolf</running>
   <running type="exe" os="unix">librewolf-bin</running>
-  <running type="pathname">~/.librewolf/*.default/lock</running>
   <running type="pathname">~/.librewolf/*.default/lock</running>
   <var name="base">
     <value os="windows">%AppData%\librewolf</value>

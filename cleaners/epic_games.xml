@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+SPDX-License-Identifier: GPL-3.0-or-later
+-->
+<cleaner id="epic_games" os="windows">
+  <label>Epic Games</label>
+  <description>Game platform</description>
+  <running type="exe" os="windows">EpicGamesLauncher.exe</running>
+  <option id="cache">
+    <label>Cache</label>
+    <description>Delete the cache</description>
+    <action command="delete" search="walk.all" path="%LOCALAPPDATA%\EpicGamesLauncher\Saved\webcache*"/>
+  </option>
+  <option id="logs">
+    <label>Logs</label>
+    <description>Delete the logs</description>
+    <action command="delete" search="walk.all" path="%LOCALAPPDATA%\EpicGamesLauncher\Saved\Logs"/>
+    <action command="delete" search="walk.all" path="%LOCALAPPDATA%\EpicGamesLauncher\Saved\Crashes"/>
+  </option>
+</cleaner>

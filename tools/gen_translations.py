@@ -100,7 +100,17 @@ MANUAL = {
     "E-book reader": "Читалка книг",
     "Dictation": "Голосовой ввод",
     "Game platform": "Игровая платформа",
-    "AMD shader cache": "Кэш шейдеров AMD",
+    "Graphics cache": "Кэш видеокарты",
+    "Game shaders": "Шейдеры игр",
+    "Icon cache": "Кэш значков",
+    "Windows web cache": "Веб-кэш Windows",
+    "Crash dumps": "Дампы программ",
+    "Blue screen dumps": "Дампы синих экранов",
+    "Update logs": "Логи обновлений",
+    "Downloaded updates": "Скачанные обновления",
+    "Update sharing cache": "Кэш раздачи обновлений",
+    "Driver installers": "Установщики драйверов",
+    "Developer tools": "Инструменты разработчика",
     "Certificate URL cache": "Кэш URL сертификатов",
 }
 

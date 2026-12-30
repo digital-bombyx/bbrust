@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+SPDX-License-Identifier: GPL-3.0-or-later
+-->
+<cleaner id="adobe_media" os="windows">
+  <label>Adobe Premiere, After Effects</label>
+  <description>Graphics editor</description>
+  <running type="exe" os="windows">Adobe Premiere Pro.exe</running>
+  <running type="exe" os="windows">AfterFX.exe</running>
+  <running type="exe" os="windows">Adobe Media Encoder.exe</running>
+  <option id="media_cache" risk="refetch">
+    <label>Media cache</label>
+    <description>Delete the cache</description>
+    <action command="delete" search="walk.all" path="%APPDATA%\Adobe\Common\Media Cache Files"/>
+    <action command="delete" search="walk.all" path="%APPDATA%\Adobe\Common\Media Cache"/>
+    <action command="delete" search="walk.all" path="%LOCALAPPDATA%\Adobe\Common\Media Cache Files"/>
+    <action command="delete" search="walk.all" path="%LOCALAPPDATA%\Adobe\Common\Media Cache"/>
+  </option>
+</cleaner>

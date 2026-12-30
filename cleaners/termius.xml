@@ -8,6 +8,7 @@ Termius (Electron SSH client). Only the Chromium HTTP cache under
 <cleaner id="termius" os="windows">
   <label>Termius</label>
   <description>SSH client</description>
+  <running type="exe" os="windows">Termius.exe</running>
   <option id="cache">
     <label>Cache</label>
     <description>Delete the cache</description>

@@ -8,6 +8,7 @@ pub mod cleanerml;
 use std::path::Path;
 
 use crate::actions::Action;
+use crate::risk::Risk;
 
 /// The default cleaner set, compiled into the binary by `build.rs`, so the .exe
 /// runs without a `cleaners/` directory beside it. Each entry is `(filename, xml)`.
@@ -23,6 +24,9 @@ pub struct CleanerOption {
     pub description: String,
     /// Shown before running when set (e.g. "you would lose saved sessions").
     pub warning: Option<String>,
+    pub risk: Risk,
+    /// Works only when run as administrator (`admin="true"`).
+    pub admin: bool,
     pub actions: Vec<Action>,
 }
 
@@ -32,6 +36,8 @@ pub struct Cleaner {
     pub id: String,
     pub name: String,
     pub description: String,
+    /// Lowercase names of the program's processes, e.g. `firefox.exe`.
+    pub processes: Vec<String>,
     pub options: Vec<CleanerOption>,
 }
 
@@ -39,6 +45,16 @@ impl Cleaner {
     /// A cleaner is usable on this OS when at least one option contributed an action.
     pub fn is_usable(&self) -> bool {
         self.options.iter().any(|o| !o.actions.is_empty())
+    }
+
+    /// Whether the program is open, given the names of all running processes.
+    pub fn is_open(&self, running: &std::collections::HashSet<String>) -> bool {
+        self.processes.iter().any(|p| running.contains(p))
+    }
+
+    /// Whether anything this cleaner looks for is on this computer.
+    pub fn is_present(&self) -> bool {
+        self.options.iter().flat_map(|o| &o.actions).any(|a| a.is_present())
     }
 
     pub fn option(&self, option_id: &str) -> Option<&CleanerOption> {
@@ -165,6 +181,13 @@ mod tests {
         std::fs::create_dir_all(&custom).unwrap();
         write_cleaner(&custom, "system", "System Custom");
         write_cleaner(&custom, "gamma", "Gamma");
+
+        // Nothing the bundled rules point at may be left with an unknown variable.
+        for c in &embedded.cleaners {
+            for o in &c.options {
+                assert!(!format!("{:?}", o.actions).contains("$$"), "{}.{}", c.id, o.id);
+            }
+        }
 
         let backends = Backends::load_default(&[custom.clone()]);
         assert_eq!(backends.cleaners.len(), embedded_count + 1); // +gamma only

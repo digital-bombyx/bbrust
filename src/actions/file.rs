@@ -5,13 +5,16 @@
 //! (`file`, `glob`, `walk.all`, `walk.files`, `walk.top`) and the
 //! `regex` / `nregex` / `wholeregex` / `nwholeregex` / `type` filters.
 
+use std::fs::Metadata;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime};
 
 use regex::Regex;
 use walkdir::WalkDir;
 
 use super::Command;
-use crate::util::{expand_path, has_glob};
+use crate::guard;
+use crate::util::has_glob;
 
 /// Which file command an action emits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -30,15 +33,11 @@ impl FileKind {
             _ => None,
         }
     }
-
-    pub fn command_key(self) -> &'static str {
-        match self {
-            FileKind::Delete => "delete",
-            FileKind::Shred => "shred",
-            FileKind::Truncate => "truncate",
-        }
-    }
 }
+
+/// A path and, when the search already knows it, its metadata. Asking Windows for the
+/// metadata of a single file is some 20 times slower than reading it from the listing.
+pub type Found = (PathBuf, Option<Metadata>);
 
 /// The path-finding half of a file action: a searcher plus optional filters.
 ///
@@ -60,81 +59,91 @@ pub struct Searcher {
     pub nwholeregex: Option<Regex>,
     /// `f` to keep only files, `d` to keep only directories.
     pub object_type: Option<char>,
+    /// `older_than_hours` (our extension): spare anything created or changed later.
+    pub min_age: Option<Duration>,
 }
 
 impl Searcher {
-    /// Build a [`Searcher`] from already-extracted attribute strings.
-    /// Empty strings mean "absent". Invalid regexes are reported and skipped.
-    pub fn new(
-        search: &str,
-        raw_path: &str,
-        regex: &str,
-        nregex: &str,
-        wholeregex: &str,
-        nwholeregex: &str,
-        object_type: &str,
-    ) -> Self {
+    /// Build a [`Searcher`] from the attributes of an `<action>` and its expanded paths.
+    /// Invalid regexes are reported and skipped.
+    pub fn new<'a>(get: impl Fn(&str) -> &'a str, paths: Vec<PathBuf>) -> Self {
         Searcher {
-            search: search.to_string(),
-            paths: expand_path(raw_path).into_iter().collect(),
-            regex: compile(regex),
-            nregex: compile(nregex),
-            wholeregex: compile(wholeregex),
-            nwholeregex: compile(nwholeregex),
-            object_type: object_type.chars().next(),
+            search: get("search").to_string(),
+            paths,
+            regex: compile(get("regex")),
+            nregex: compile(get("nregex")),
+            wholeregex: compile(get("wholeregex")),
+            nwholeregex: compile(get("nwholeregex")),
+            object_type: get("type").chars().next(),
+            min_age: get("older_than_hours")
+                .parse()
+                .ok()
+                .map(|hours: u64| Duration::from_secs(hours * 3600)),
         }
     }
 
-    fn use_fast_path(&self) -> bool {
+    fn unfiltered(&self) -> bool {
         self.object_type.is_none()
             && self.regex.is_none()
             && self.nregex.is_none()
             && self.wholeregex.is_none()
             && self.nwholeregex.is_none()
+            && self.min_age.is_none()
     }
 
     /// Resolve and filter the paths this searcher matches.
     pub fn find(&self) -> Vec<PathBuf> {
+        self.find_known().into_iter().map(|(path, _)| path).collect()
+    }
+
+    fn find_known(&self) -> Vec<Found> {
         let mut found = Vec::new();
         for input in &self.paths {
             self.search_one(input, &mut found);
         }
-        if self.use_fast_path() {
-            return found;
+        if !self.unfiltered() {
+            found.retain(|(path, meta)| self.passes_filters(path, meta.as_ref()));
         }
-        found.retain(|p| self.passes_filters(p));
+        // A mask for logs must not catch database journals.
+        if self.search == "glob" || self.regex.is_some() || self.wholeregex.is_some() {
+            found.retain(|(path, _)| !guard::is_leveldb_log(path));
+        }
         found
     }
 
-    fn search_one(&self, input: &Path, out: &mut Vec<PathBuf>) {
+    /// Whether there is anything at all where this searcher looks.
+    pub fn is_present(&self) -> bool {
+        self.paths.iter().any(|input| {
+            let pattern = input.to_string_lossy();
+            symlink_exists(input)
+                || (has_glob(&pattern)
+                    && glob::glob(&pattern.replace('\\', "/")).is_ok_and(|mut p| p.any(|e| e.is_ok())))
+        })
+    }
+
+    fn search_one(&self, input: &Path, out: &mut Vec<Found>) {
         match self.search.as_str() {
+            // A glob here comes from a `<var>` such as "Profile *".
+            "file" if has_glob(&input.to_string_lossy()) && !symlink_exists(input) => {
+                out.extend(glob_expand(input).into_iter().map(|p| (p, None)))
+            }
             "file" => {
                 if symlink_exists(input) {
-                    out.push(input.to_path_buf());
+                    out.push((input.to_path_buf(), None));
                 }
             }
             "glob" => {
-                if !has_glob(&input.to_string_lossy()) {
-                    log::debug!("path is not a glob pattern: {}", input.display());
-                }
-                glob_into(input, out);
+                let mut paths = Vec::new();
+                glob_into(input, &mut paths);
+                out.extend(paths.into_iter().map(|p| (p, None)));
             }
-            "walk.all" => {
+            "walk.all" | "walk.files" | "walk.top" => {
                 for top in glob_expand(input) {
-                    children_in_directory(&top, true, out);
-                }
-            }
-            "walk.files" => {
-                for top in glob_expand(input) {
-                    children_in_directory(&top, false, out);
-                }
-            }
-            "walk.top" => {
-                for top in glob_expand(input) {
-                    children_in_directory(&top, true, out);
-                    if top.exists() {
-                        out.push(top);
+                    if guard::protected(&top) && self.regex.is_none() && self.wholeregex.is_none() {
+                        log::warn!("refusing to clean all of {}", top.display());
+                        continue;
                     }
+                    self.walk(top, out);
                 }
             }
             other => {
@@ -143,7 +152,26 @@ impl Searcher {
         }
     }
 
-    fn passes_filters(&self, path: &Path) -> bool {
+    fn walk(&self, top: PathBuf, out: &mut Vec<Found>) {
+        let whole = self.unfiltered();
+        match self.search.as_str() {
+            // Whole folders are deleted (and measured) in one go.
+            "walk.top" if whole => out.push((top, None)),
+            "walk.all" if whole => {
+                if let Ok(entries) = std::fs::read_dir(&top) {
+                    out.extend(entries.flatten().map(|e| (e.path(), e.metadata().ok())));
+                }
+            }
+            "walk.files" => children_in_directory(&top, false, out),
+            "walk.all" => children_in_directory(&top, true, out),
+            _ => {
+                children_in_directory(&top, true, out);
+                out.push((top, None));
+            }
+        }
+    }
+
+    fn passes_filters(&self, path: &Path, meta: Option<&Metadata>) -> bool {
         let basename = path
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
@@ -175,8 +203,19 @@ impl Searcher {
             Some('d') if !path.is_dir() => return false,
             _ => {}
         }
-        true
+        self.min_age.is_none_or(|age| old_enough(path, meta, age))
     }
+}
+
+/// Neither created nor changed within `age`. Both are checked: an unpacked file keeps
+/// the old modification date from its archive.
+fn old_enough(path: &Path, known: Option<&Metadata>, age: Duration) -> bool {
+    let Some(meta) = known.cloned().or_else(|| std::fs::symlink_metadata(path).ok()) else {
+        return false;
+    };
+    [meta.modified(), meta.created()].into_iter().all(|time| {
+        time.is_ok_and(|t| SystemTime::now().duration_since(t).is_ok_and(|passed| passed >= age))
+    })
 }
 
 /// A `delete`/`shred`/`truncate` action: a [`Searcher`] plus which command to emit.
@@ -187,43 +226,26 @@ pub struct FileAction {
 }
 
 impl FileAction {
-    #[allow(clippy::too_many_arguments)]
-    pub fn new(
-        kind: FileKind,
-        search: &str,
-        raw_path: &str,
-        regex: &str,
-        nregex: &str,
-        wholeregex: &str,
-        nwholeregex: &str,
-        object_type: &str,
-    ) -> Self {
-        FileAction {
-            kind,
-            searcher: Searcher::new(
-                search,
-                raw_path,
-                regex,
-                nregex,
-                wholeregex,
-                nwholeregex,
-                object_type,
-            ),
-        }
-    }
-
     /// Expand into concrete commands.
     pub fn commands(&self) -> Vec<Command> {
+        // Folders found by a filtered walk go only when empty: the filter may have
+        // spared something inside.
+        let spare_dirs = self.searcher.search.starts_with("walk.") && !self.searcher.unfiltered();
         self.searcher
-            .find()
+            .find_known()
             .into_iter()
-            .map(|path| match self.kind {
-                FileKind::Delete => Command::Delete { path, shred: false },
-                FileKind::Shred => Command::Delete { path, shred: true },
+            .map(|(path, meta)| match self.kind {
                 FileKind::Truncate => Command::Truncate { path },
+                _ if spare_dirs && meta.as_ref().map_or_else(|| is_real_dir(&path), Metadata::is_dir) => Command::RemoveEmptyDir { path },
+                kind => Command::Delete { path, shred: kind == FileKind::Shred, meta },
             })
             .collect()
     }
+}
+
+/// True for an actual directory, false for files and for links to directories.
+pub fn is_real_dir(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|m| m.is_dir())
 }
 
 /// CleanerML scans paths case-insensitively; BleachBit uses Python's `re.IGNORECASE`.
@@ -280,7 +302,7 @@ fn glob_into(input: &Path, out: &mut Vec<PathBuf>) {
 /// Directories are emitted after their children so a later delete pass removes
 /// them only once empty. Symlinked directories are not traversed (matching the
 /// Windows junction/symlink guard in BleachBit's `children_in_directory`).
-fn children_in_directory(top: &Path, list_directories: bool, out: &mut Vec<PathBuf>) {
+fn children_in_directory(top: &Path, list_directories: bool, out: &mut Vec<Found>) {
     if !top.is_dir() {
         return;
     }
@@ -304,6 +326,7 @@ fn children_in_directory(top: &Path, list_directories: bool, out: &mut Vec<PathB
         if is_dir && !list_directories {
             continue;
         }
-        out.push(path.to_path_buf());
+        let meta = entry.metadata().ok();
+        out.push((entry.into_path(), meta));
     }
 }

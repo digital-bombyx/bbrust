@@ -8,6 +8,7 @@ GitHub Desktop (Electron). The Chromium HTTP cache under
 <cleaner id="github_desktop" os="windows">
   <label>GitHub Desktop</label>
   <description>Version control</description>
+  <running type="exe" os="windows">GitHubDesktop.exe</running>
   <option id="cache">
     <label>Cache</label>
     <description>Delete the cache</description>

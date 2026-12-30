@@ -10,6 +10,10 @@ caches are rebuilt by the GPU driver; the HTTP cache is re-fetched.
 <cleaner id="steam" os="windows">
   <label>Steam</label>
   <description>Game platform</description>
+  <running type="exe" os="windows">steam.exe</running>
+  <var name="base">
+    <value>%REG:HKCU\Software\Valve\Steam|SteamPath%</value>
+  </var>
   <option id="cache">
     <label>Cache</label>
     <description>Delete the cache</description>
@@ -18,5 +22,11 @@ caches are rebuilt by the GPU driver; the HTTP cache is re-fetched.
     <action command="delete" search="walk.all" path="%LOCALAPPDATA%\Steam\htmlcache\ShaderCache"/>
     <action command="delete" search="walk.all" path="%LOCALAPPDATA%\Steam\htmlcache\GrShaderCache"/>
     <action command="delete" search="walk.all" path="%LOCALAPPDATA%\Steam\htmlcache\GraphiteDawnCache"/>
+    <action command="delete" search="walk.all" path="$$base$$\appcache\httpcache"/>
+  </option>
+  <option id="game_shaders" risk="refetch">
+    <label>Game shaders</label>
+    <description>Delete the cache</description>
+    <action command="delete" search="walk.all" path="$$base$$\steamapps\shadercache"/>
   </option>
 </cleaner>

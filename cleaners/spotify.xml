@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+SPDX-License-Identifier: GPL-3.0-or-later
+-->
+<cleaner id="spotify" os="windows">
+  <label>Spotify</label>
+  <description>Media player</description>
+  <running type="exe" os="windows">Spotify.exe</running>
+  <var name="base">
+    <value>%LOCALAPPDATA%\Spotify\Browser</value>
+    <value>%LOCALAPPDATA%\Spotify\Default</value>
+    <value>%LOCALAPPDATA%\Spotify\Browser\Default</value>
+  </var>
+  <option id="cache">
+    <label>Cache</label>
+    <description>Delete the cache</description>
+    <action command="delete" search="walk.all" path="$$base$$\Cache"/>
+    <action command="delete" search="walk.all" path="$$base$$\Code Cache"/>
+    <action command="delete" search="walk.all" path="$$base$$\GPUCache"/>
+    <action command="delete" search="walk.all" path="$$base$$\DawnCache"/>
+    <action command="delete" search="walk.all" path="$$base$$\DawnGraphiteCache"/>
+    <action command="delete" search="walk.all" path="$$base$$\DawnWebGPUCache"/>
+    <action command="delete" search="walk.all" path="$$base$$\GrShaderCache"/>
+    <action command="delete" search="walk.all" path="$$base$$\GraphiteDawnCache"/>
+  </option>
+</cleaner>

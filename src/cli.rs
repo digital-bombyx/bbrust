@@ -7,7 +7,9 @@ use std::path::PathBuf;
 
 use crate::cleaner::Backends;
 use crate::util::bytes_to_human;
-use crate::worker::{self, Selection, WorkerEvent};
+use crate::config::Config;
+use crate::guard::Excludes;
+use crate::worker::{self, FailKind, Mode, Selection, WorkerEvent};
 
 pub struct Args {
     /// Explicit `--cleaners-dir` override. `None` means use the embedded default
@@ -20,6 +22,8 @@ pub enum CliCommand {
     List,
     Preview(Vec<Selection>),
     Clean(Vec<Selection>),
+    /// Clean what is ticked in the GUI; started by the Task Scheduler.
+    Scheduled,
     Gui,
     Help,
 }
@@ -40,6 +44,7 @@ pub fn parse_args(argv: &[String]) -> Result<Args, String> {
                 cleaners_dir = Some(PathBuf::from(dir));
             }
             "--list" | "-l" => command = Some(CliCommand::List),
+            "--scheduled" => command = Some(CliCommand::Scheduled),
             "--gui" => command = Some(CliCommand::Gui),
             "--help" | "-h" => command = Some(CliCommand::Help),
             "--preview" | "-p" => mode_clean = false,
@@ -92,10 +97,12 @@ pub fn print_help() {
     println!(
         "bbrust — lightweight BleachBit fork (Windows)\n\n\
          USAGE:\n\
-         \x20 bbrust                         launch the GUI (Stage 3)\n\
+         \x20 bbrust                         launch the GUI\n\
          \x20 bbrust --list                  list cleaners and options\n\
          \x20 bbrust --preview <c.opt>...    show what would be deleted\n\
-         \x20 bbrust --clean <c.opt>...      delete for real\n\n\
+         \x20 bbrust --clean <c.opt>...      delete for real\n\
+         \x20 bbrust --scheduled             clean what is ticked in the GUI, except\n\
+         \x20                                personal data and programs that are open\n\n\
          OPTIONS:\n\
          \x20 --cleaners-dir <path>          override the cleaners directory\n\
          \x20 -h, --help                     show this help\n\n\
@@ -121,6 +128,36 @@ pub fn run_list(backends: &Backends) {
     }
 }
 
+/// How to clean according to the saved settings.
+pub fn mode(cfg: &Config, delete: bool) -> Mode {
+    Mode {
+        delete,
+        excludes: Excludes::new(&cfg.exclude),
+        trash_personal: !cfg.personal_for_good,
+    }
+}
+
+/// Clean what is ticked in the GUI, leaving out personal data and open programs: nobody
+/// is there to be asked.
+pub fn run_scheduled(backends: &Backends) -> i32 {
+    let running = crate::actions::system::running_programs();
+    let selections: Vec<Selection> = Config::load()
+        .selected
+        .into_iter()
+        .filter(|sel| {
+            backends.get(&sel.cleaner).is_some_and(|c| {
+                !c.is_open(&running) && c.option(&sel.option).is_some_and(|o| !o.risk.by_hand())
+            })
+        })
+        .map(|sel| Selection { cleaner: sel.cleaner, option: sel.option })
+        .collect();
+    if selections.is_empty() {
+        println!("Nothing to clean.");
+        return 0;
+    }
+    run_clean(backends, &selections, true)
+}
+
 /// Run a preview or clean and print streamed results. Returns the process exit code.
 pub fn run_clean(backends: &Backends, selections: &[Selection], really_delete: bool) -> i32 {
     let ops = worker::collect(backends, selections);
@@ -128,43 +165,59 @@ pub fn run_clean(backends: &Backends, selections: &[Selection], really_delete: b
         eprintln!("No matching cleaner.option selections found.");
         return 1;
     }
+    let what: Vec<String> = ops.iter().map(|op| format!("{}.{}", op.cleaner, op.option)).collect();
 
-    let running = worker::spawn(ops, really_delete);
-    let mut errors = 0u64;
+    let running = worker::spawn(ops, mode(&Config::load(), really_delete));
+    let mut errors = 0;
 
     for event in &running.events {
         match event {
-            WorkerEvent::Status(s) => println!("{s}"),
-            WorkerEvent::Line(line) => println!("{line}"),
-            WorkerEvent::Done {
-                total_bytes,
-                files,
-                special,
-                errors: errs,
-                aborted,
-            } => {
-                errors = errs;
+            WorkerEvent::Status(s) => {
+                println!("{} {s}.", if really_delete { "Cleaning" } else { "Previewing" })
+            }
+            WorkerEvent::Line(line) => {
+                let text = format!("{} {} {}", line.label, bytes_to_human(line.size as i64), line.path);
+                println!("{}", text.trim_end());
+            }
+            WorkerEvent::Fail(fail) => {
+                let why = match fail.kind {
+                    FailKind::Busy => "in use",
+                    FailKind::Denied => "access denied",
+                    FailKind::Other => &fail.text,
+                };
+                println!("Error: {}: {why}", fail.path.display());
+            }
+            WorkerEvent::Done(totals) => {
+                errors = totals.errors();
                 println!();
-                let verb = if really_delete {
+                let space = if really_delete {
                     "Disk space recovered"
                 } else {
                     "Disk space to be recovered"
                 };
-                println!("{verb}: {}", bytes_to_human(total_bytes as i64));
-                let fverb = if really_delete {
-                    "Files deleted"
-                } else {
-                    "Files to be deleted"
-                };
-                println!("{fverb}: {files}");
-                if special > 0 {
-                    println!("Special operations: {special}");
+                println!("{space}: {}", bytes_to_human(totals.bytes as i64));
+                // A preview does not count the files inside whole folders.
+                if really_delete {
+                    println!("Files deleted: {}", totals.files);
                 }
-                if errs > 0 {
-                    println!("Errors: {errs}");
+                if let Some((before, after)) = totals.free {
+                    let human = |n: u64| bytes_to_human(n as i64);
+                    println!("Free space: {} -> {}", human(before), human(after));
                 }
-                if aborted {
+                if totals.special > 0 {
+                    println!("Special operations: {}", totals.special);
+                }
+                if errors > 0 {
+                    println!("Errors: {errors} (in use: {}, access denied: {})", totals.busy, totals.denied);
+                }
+                if !totals.holders.is_empty() {
+                    println!("Files are kept open by: {}", totals.holders.join(", "));
+                }
+                if totals.aborted {
                     println!("(aborted)");
+                }
+                if really_delete {
+                    crate::history::record(&totals, what.clone());
                 }
             }
             // Progress/ItemSize are for the GUI; ignore in the CLI.
@@ -173,9 +226,5 @@ pub fn run_clean(backends: &Backends, selections: &[Selection], really_delete: b
     }
 
     let _ = running.handle.join();
-    if errors > 0 {
-        1
-    } else {
-        0
-    }
+    i32::from(errors > 0)
 }

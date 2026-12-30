@@ -11,13 +11,13 @@
 A fast, lightweight **Windows** disk cleaner — a Rust rewrite of [BleachBit](https://www.bleachbit.org).
 
 bbrust frees disk space by clearing caches, temporary files, logs and other junk from the apps
-you use. It ships as a **single ~2.5 MB executable** with no installer and no external
+you use. It ships as a **single ~2.7 MB executable** with no installer and no external
 dependencies.
 
 > **Why a rewrite?** The original BleachBit (Python + GTK) runs its cleaning on the UI thread, so
 > the window freezes during long operations. bbrust runs all cleaning on a background thread and
 > streams progress to the UI — **the interface never freezes**. It's also a fraction of the size:
-> a single 2.5 MB `.exe` versus ~45 MB of DLLs and a bundled Python/GTK runtime.
+> a single 2.7 MB `.exe` versus ~45 MB of DLLs and a bundled Python/GTK runtime.
 
 ## Screenshot
 
@@ -28,12 +28,32 @@ dependencies.
 - **Never freezes** — cleaning runs off the UI thread.
 - **Tiny & portable** — one self-contained `.exe`, no install, no DLLs.
 - **Preview before deleting** — see exactly what (and how much) would be removed.
+- **Every option explained** — what it removes, and whether it is safe, will be downloaded again or
+  is personal. Personal data (passwords, sessions, history) is only ever ticked one by one.
+- **Careful** — personal files go to the recycle bin, exclusions are never touched, Windows and
+  profile folders are protected, open programs are listed before cleaning.
+- **Clear result** — what was in use (and by which program), what was denied, free space before and
+  after, history of past cleanings.
+- **Scheduled cleaning** — weekly or monthly through the Windows Task Scheduler, no background service.
 - **Organized by category** — Browsers, Communication, Office, Files, Media, Development, System.
 - **Per-app and per-option checkboxes** — tick a whole app or pick individual items.
 - **English / Русский** UI, including translated cleaner names.
+- **Only what you have** — programs that are not on the computer are hidden.
 - **Remembers your settings** — language and selections persist between runs.
 - **Custom cleaners** — add your own cleanup rules through the UI.
 - **CLI mode** — script it with `--list` / `--preview` / `--clean`.
+
+## Speed
+
+| What | Time |
+|---|---|
+| Preview of all 197 options: 24.5 GB in about 25,000 entries | 4.2 s |
+| Preview of the temp folder: 17,000 entries | 1.35 s |
+| Deleting 8,000 small files, 4 threads (as bbrust does) | 0.65 s |
+| The same with 1 thread | 1.7–1.8 s |
+
+Ryzen 5 6600H, NVMe SSD, Windows 11. Medians of repeated runs of the release build, with the disk
+cache warm; the first run after a reboot is slower. Your numbers depend on how many files there are.
 
 ## Download & run
 
@@ -53,8 +73,9 @@ Launch `bbrust.exe` with no arguments. Tick the apps or individual items you wan
 - **Clean** — actually delete (asks for confirmation).
 - **Abort** — stop a running operation at any time.
 
-The left panel groups cleaners by category. Each app has its own checkbox that selects all of its
-options at once; the language switch (English / Русский) is in the top-right.
+With nothing ticked, **Preview** measures everything. The left panel lists the categories, the log,
+the settings and the language switch. The checkbox of a category or an app ticks all of its options
+except personal ones.
 
 ### Command line
 
@@ -71,9 +92,9 @@ Example: `bbrust --preview google_chrome.cache firefox.cache`
 
 Cleaners are plain XML files (BleachBit's **CleanerML** format). The built-in set is **embedded in
 the executable**, so the app is fully self-contained — no `cleaners` folder needs to ship alongside
-it. To add your own, click **➕ Custom cleaner…** in the app and pick an `.xml` file — it's validated
+it. To add your own, click **Add…** under *Settings → Custom cleaners* and pick an `.xml` file — it's validated
 and copied into `%APPDATA%\bbrust\cleaners\`, which is loaded in addition to (and can override) the
-built-in cleaners. **📁 Folder** opens that directory.
+built-in cleaners. **Folder** opens that directory.
 
 A minimal cleaner looks like this:
 
@@ -89,6 +110,9 @@ A minimal cleaner looks like this:
 </cleaner>
 ```
 
+Add `risk="safe"` or `risk="refetch"` to an `<option>` to include it in the group checkboxes and
+scheduled cleaning; an option without it counts as personal.
+
 > Custom cleaners can delete any files they point at — only add ones you trust.
 
 ## What's different from BleachBit
@@ -97,7 +121,7 @@ bbrust is a focused, Windows-only rewrite in Rust. The advantages over the origi
 
 - **The UI never freezes.** Cleaning runs on a background thread and streams progress to the UI over
   a channel. BleachBit runs cleaning on the GTK main thread, so it hangs while working.
-- **A single small `.exe`** (~2.5 MB) with no Python runtime, no GTK, and no DLLs to install or ship.
+- **A single small `.exe`** (~2.7 MB) with no Python runtime, no GTK, and no DLLs to install or ship.
 - **Fast startup** — no interpreter or large framework to load.
 - **Curated, relevant cleaner list** — only mainstream, still-maintained Windows apps; the ~40
   Linux/Unix entries that never applied on Windows are gone.
@@ -129,11 +153,27 @@ Run the tests with `cargo test`.
 
 ## Credits & license
 
-bbrust is a fork of [BleachBit](https://www.bleachbit.org) by Andrew Ziem and contributors, and
-reuses its CleanerML cleaner definitions and Russian translations.
+bbrust is a fork of [BleachBit](https://www.bleachbit.org) by Andrew Ziem and contributors.
+Many ideas and cache locations came from other open cleaners. Thank you!
+
+| Project | Author | License | Thanks for |
+|---|---|---|---|
+| [BleachBit](https://www.bleachbit.org) | Andrew Ziem and contributors | GPL-3.0-or-later | the original: CleanerML format, cleaner definitions, Russian translations |
+| [MangoDisk](https://github.com/harry0703/MangoDisk) | harry0703 | GPL-3.0 | cache paths of many programs, the selection modes with sizes, the look of the interface |
+| [Kleaner](https://github.com/Swaksm/Kleaner) | Swaksm | MIT | cleaning targets, minimum file age, explanations, risk levels, sparing LevelDB, guard against swapped folders, history |
+| [MultronWcleaner](https://github.com/Multron-Community/MultronWcleaner) | winball501 | MIT | exclusions, open-program warning, detailed summary, parallel deletion |
+| [DiskMate](https://github.com/cjxhaaa/diskmate) | cjxhaaa | MIT | protected folders, risk levels, real size on disk |
+| [Rusty-Cleaner](https://github.com/rainers2002/Rusty-Cleaner) | rainers2002 | MIT | graphics cache paths, exclusions |
+| [windows-disk-cleaner-skill](https://github.com/std-microblock/windows-disk-cleaner-skill) | std-microblock | Apache-2.0 | showing which program holds a file |
+| [DiskCleaner](https://github.com/civilian7/DiskCleaner) | Youngje Ahn (civilian7) | MIT | one-click safe selection, recycle bin for personal files |
+| [Jharu](https://github.com/riponcm/Jharu) | riponcm | Apache-2.0 | one-click safe selection, recycle bin for personal files |
+| [cleaner](https://github.com/vyrti/cleaner) | vyrti | MIT / Apache-2.0 | developer cache paths |
+| [NeatDisk](https://github.com/p145085/NeatDisk) | p145085 | proprietary | the idea of scheduled cleaning (no code used) |
+
+No code was copied from the projects below BleachBit: only ideas and folder paths.
 
 Licensed under the **GNU GPL v3 or later** (GPL-3.0-or-later), the same as BleachBit. See
-[COPYING](../BleachBit-SourceCode/COPYING).
+[COPYING](COPYING).
 
 ---
 
@@ -142,13 +182,13 @@ Licensed under the **GNU GPL v3 or later** (GPL-3.0-or-later), the same as Bleac
 Быстрый и лёгкий очиститель диска для **Windows** — переписанный на Rust [BleachBit](https://www.bleachbit.org).
 
 bbrust освобождает место на диске, удаляя кэши, временные файлы, логи и прочий мусор используемых
-вами приложений. Поставляется **одним файлом `.exe` (~2.5 МБ)** — без установщика и без внешних
+вами приложений. Поставляется **одним файлом `.exe` (~2.7 МБ)** — без установщика и без внешних
 зависимостей.
 
 > **Зачем переписывать?** Оригинальный BleachBit (Python + GTK) выполняет очистку в потоке
 > интерфейса, поэтому окно зависает во время долгих операций. bbrust выполняет всю очистку в фоновом
 > потоке и передаёт прогресс в интерфейс — **окно никогда не зависает**. И он во много раз меньше:
-> один `.exe` на 2.5 МБ против ~45 МБ DLL и встроенной среды Python/GTK.
+> один `.exe` на 2.7 МБ против ~45 МБ DLL и встроенной среды Python/GTK.
 
 ### Снимок экрана
 
@@ -159,19 +199,39 @@ bbrust освобождает место на диске, удаляя кэши,
 - **Не зависает** — очистка идёт вне потока интерфейса.
 - **Компактный и портативный** — один самодостаточный `.exe`, без установки и DLL.
 - **Предпросмотр перед удалением** — видно, что именно (и сколько) будет удалено.
+- **Пояснение у каждого пункта** — что удалится и чем это грозит: безопасно, скачается заново или
+  личное. Личное (пароли, сеансы, история) отмечается только поштучно.
+- **Осторожность** — личные файлы уходят в корзину, исключения не трогаются никогда, папки Windows и
+  профиля защищены, открытые программы видны до очистки.
+- **Понятный итог** — что занято и какой программой, куда нет доступа, свободное место до и после,
+  история прошлых очисток.
+- **Очистка по расписанию** — раз в неделю или месяц через Планировщик Windows, без фоновой службы.
 - **Группировка по категориям** — браузеры, общение, офис, файлы, медиа, разработка, система.
 - **Флажки по приложению и по пункту** — можно отметить целое приложение или отдельные элементы.
 - **Интерфейс English / Русский**, включая переведённые названия чистильщиков.
+- **Только нужное** — программы, которых нет на компьютере, скрыты.
 - **Запоминает настройки** — язык и выбор сохраняются между запусками.
 - **Свои чистильщики** — добавляйте собственные правила очистки через интерфейс.
 - **Режим командной строки** — `--list` / `--preview` / `--clean`.
+
+### Скорость
+
+| Что | Время |
+|---|---|
+| Просмотр всех 197 пунктов: 24,5 ГБ, около 25 000 записей | 4,2 с |
+| Просмотр папки Temp: 17 000 записей | 1,35 с |
+| Удаление 8000 мелких файлов в 4 потока (так работает bbrust) | 0,65 с |
+| То же в 1 поток | 1,7–1,8 с |
+
+Ryzen 5 6600H, NVMe SSD, Windows 11. Медианы повторных запусков релизной сборки при прогретом кэше
+диска; первый запуск после перезагрузки медленнее. Ваши числа зависят от количества файлов.
 
 ### Загрузка и запуск
 
 Скачайте `bbrust.exe` со страницы [Releases](../../releases) (или соберите сами, см. ниже) и просто
 запустите — установка не требуется.
 
-> ⚠️ Очиститель диска удаляет файлы безвозвратно. Сначала используйте **Предпросмотр** и проверяйте
+> ⚠️ Очиститель диска удаляет файлы безвозвратно. Сначала используйте **Просмотр** и проверяйте
 > выбор перед нажатием **Очистить**.
 
 ### Использование
@@ -180,12 +240,12 @@ bbrust освобождает место на диске, удаляя кэши,
 
 Запустите `bbrust.exe` без аргументов. Отметьте приложения или отдельные пункты, затем:
 
-- **Предпросмотр** — пробный прогон: показывает, что будет удалено и сколько места освободится.
+- **Просмотр** — пробный прогон: показывает, что будет удалено и сколько места освободится.
 - **Очистить** — реальное удаление (с подтверждением).
 - **Прервать** — остановить выполняемую операцию в любой момент.
 
-Левая панель группирует чистильщики по категориям. У каждого приложения есть свой флажок, выбирающий
-сразу все его пункты; переключатель языка (English / Русский) — в правом верхнем углу.
+Без галочек **Просмотр** измеряет всё. В левой панели — категории, журнал, настройки и переключатель
+языка. Флажок категории или приложения отмечает все пункты, кроме личных.
 
 #### Командная строка
 
@@ -202,9 +262,9 @@ bbrust --cleaners-dir <path>       использовать другой кат�
 
 Чистильщики — это обычные XML-файлы (формат **CleanerML** от BleachBit). Встроенный набор **зашит
 в исполняемый файл**, поэтому приложение полностью самодостаточно — папку `cleaners` рядом класть не
-нужно. Чтобы добавить свой, нажмите **➕ Свой чистильщик…** в приложении и выберите `.xml` — он будет
+нужно. Чтобы добавить свой, нажмите **Добавить…** в «Настройки → Свои чистильщики» и выберите `.xml` — он будет
 проверен и скопирован в `%APPDATA%\bbrust\cleaners\`, который загружается дополнительно к встроенным
-(и может их переопределять). **📁 Папка** открывает этот каталог.
+(и может их переопределять). **Папка** открывает этот каталог.
 
 Минимальный чистильщик выглядит так:
 
@@ -220,6 +280,9 @@ bbrust --cleaners-dir <path>       использовать другой кат�
 </cleaner>
 ```
 
+Добавьте к `<option>` `risk="safe"` или `risk="refetch"`, чтобы пункт попадал под общие флажки и
+очистку по расписанию; без этого он считается личным.
+
 > Свои чистильщики могут удалить любые файлы, на которые указывают, — добавляйте только проверенные.
 
 ### Чем отличается от BleachBit
@@ -228,7 +291,7 @@ bbrust — сфокусированный переписанный под Window
 
 - **Интерфейс никогда не зависает.** Очистка идёт в фоновом потоке и передаёт прогресс через канал.
   BleachBit выполняет очистку в главном потоке GTK и подвисает во время работы.
-- **Один маленький `.exe`** (~2.5 МБ) без среды Python, без GTK и без DLL.
+- **Один маленький `.exe`** (~2.7 МБ) без среды Python, без GTK и без DLL.
 - **Быстрый запуск** — нет интерпретатора и тяжёлого фреймворка.
 - **Выверенный список чистильщиков** — только актуальные Windows-приложения; ~40 Linux/Unix-записей,
   не применимых на Windows, удалены.
@@ -259,8 +322,24 @@ cargo build --release
 
 ### Благодарности и лицензия
 
-bbrust — форк [BleachBit](https://www.bleachbit.org) Эндрю Зима (Andrew Ziem) и контрибьюторов,
-повторно использующий его определения чистильщиков CleanerML и русские переводы.
+bbrust — форк [BleachBit](https://www.bleachbit.org) Эндрю Зима (Andrew Ziem) и контрибьюторов.
+Многие идеи и пути к кэшам подсказали другие открытые чистильщики. Спасибо им!
+
+| Проект | Автор | Лицензия | За что |
+|---|---|---|---|
+| [BleachBit](https://www.bleachbit.org) | Andrew Ziem and contributors | GPL-3.0-or-later | оригинал: формат CleanerML, правила очистки, русский перевод |
+| [MangoDisk](https://github.com/harry0703/MangoDisk) | harry0703 | GPL-3.0 | пути кэшей многих программ, режимы выбора с размером, вид интерфейса |
+| [Kleaner](https://github.com/Swaksm/Kleaner) | Swaksm | MIT | цели очистки, порог возраста, пояснения, уровни риска, сохранность LevelDB, защита от подмены папок, журнал очисток |
+| [MultronWcleaner](https://github.com/Multron-Community/MultronWcleaner) | winball501 | MIT | исключения, предупреждение об открытых программах, подробный итог, параллельное удаление |
+| [DiskMate](https://github.com/cjxhaaa/diskmate) | cjxhaaa | MIT | запрет важных папок, уровни риска, настоящее место на диске |
+| [Rusty-Cleaner](https://github.com/rainers2002/Rusty-Cleaner) | rainers2002 | MIT | пути кэшей видеокарт, исключения |
+| [windows-disk-cleaner-skill](https://github.com/std-microblock/windows-disk-cleaner-skill) | std-microblock | Apache-2.0 | показ программы, которая держит файл |
+| [DiskCleaner](https://github.com/civilian7/DiskCleaner) | Youngje Ahn (civilian7) | MIT | выбор безопасного одним нажатием, корзина для личных файлов |
+| [Jharu](https://github.com/riponcm/Jharu) | riponcm | Apache-2.0 | выбор безопасного одним нажатием, корзина для личных файлов |
+| [cleaner](https://github.com/vyrti/cleaner) | vyrti | MIT / Apache-2.0 | пути кэшей для разработчиков |
+| [NeatDisk](https://github.com/p145085/NeatDisk) | p145085 | закрытая | идея очистки по расписанию (код не использован) |
+
+Код из проектов ниже BleachBit не копировался: только идеи и пути к папкам.
 
 Распространяется под **GNU GPL v3 или новее** (GPL-3.0-or-later), как и BleachBit. См.
-[COPYING](../BleachBit-SourceCode/COPYING).
+[COPYING](COPYING).
