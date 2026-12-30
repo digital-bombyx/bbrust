@@ -204,8 +204,16 @@ fn shoot(lang: Lang, tag: &str) {
 
     app.view = View::Category(Category::System);
     app.open.insert("system".into());
-    for (n, (key, _)) in app.options_in(View::All).collect::<Vec<_>>().into_iter().enumerate() {
-        app.sizes.insert(key, (n as u64 * 7_919_000) % 640_000_000);
+    // Invented, but believable: the pictures go into the README.
+    let megabytes = [
+        ("recycle_bin", 214), ("tmp", 862), ("shader_cache", 281), ("cryptnet_cache", 20), ("logs", 9),
+        ("icon_cache", 74), ("web_cache", 31), ("crash_dumps", 12), ("windows_update", 418),
+        ("thumbnails", 193), ("cache", 162), ("site_data", 96),
+    ];
+    for (key, _) in app.options_in(View::All).collect::<Vec<_>>() {
+        if let Some((_, mb)) = megabytes.iter().find(|(id, _)| *id == key.1) {
+            app.sizes.insert(key, mb * 1_013_000);
+        }
     }
     let totals = Totals {
         bytes: 1_240_000_000,

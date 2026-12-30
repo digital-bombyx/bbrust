@@ -19,9 +19,11 @@ dependencies.
 > streams progress to the UI — **the interface never freezes**. It's also a fraction of the size:
 > a single 2.7 MB `.exe` versus ~45 MB of DLLs and a bundled Python/GTK runtime.
 
-## Screenshot
+## Screenshots
 
-<img src="docs/preview_en.png" alt="bbrust user interface">
+| Choosing what to clean | Result | Settings |
+|---|---|---|
+| <a href="docs/preview_en.png"><img src="docs/preview_en.png" alt="List of options with explanations"></a> | <a href="docs/result_en.png"><img src="docs/result_en.png" alt="Result of a cleaning"></a> | <a href="docs/settings_en.png"><img src="docs/settings_en.png" alt="Settings"></a> |
 
 ## Features
 
@@ -190,9 +192,11 @@ bbrust освобождает место на диске, удаляя кэши,
 > потоке и передаёт прогресс в интерфейс — **окно никогда не зависает**. И он во много раз меньше:
 > один `.exe` на 2.7 МБ против ~45 МБ DLL и встроенной среды Python/GTK.
 
-### Снимок экрана
+### Снимки экрана
 
-<img src="docs/preview_ru.png" alt="Интерфейс bbrust">
+| Выбор, что чистить | Итог очистки | Настройки |
+|---|---|---|
+| <a href="docs/preview_ru.png"><img src="docs/preview_ru.png" alt="Список пунктов с пояснениями"></a> | <a href="docs/result_ru.png"><img src="docs/result_ru.png" alt="Итог очистки"></a> | <a href="docs/settings_ru.png"><img src="docs/settings_ru.png" alt="Настройки"></a> |
 
 ### Возможности
 
